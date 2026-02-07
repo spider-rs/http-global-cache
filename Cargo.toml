@@ -1,6 +1,6 @@
 [package]
 name = "http-global-cache"
-version = "0.1.4"
+version = "0.1.5"
 authors = ["j-mendez <jeff@spider.cloud>"]
 description = "A global cache to use for http."
 repository = "https://github.com/spider-rs/spider"

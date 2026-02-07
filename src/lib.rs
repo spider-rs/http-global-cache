@@ -1,11 +1,3 @@
-// Base imports when request caching is enabled
-#[cfg(feature = "cache_request")]
-use http_cache_reqwest::{Cache, CacheMode, HttpCache, HttpCacheOptions, CacheManager};
-
-// Disallow enabling both `cache` and `cache_mem` at the same time.
-#[cfg(all(feature = "cache_request", feature = "cache", feature = "cache_mem"))]
-compile_error!("Features `cache` and `cache_mem` are mutually exclusive. Enable at most one.");
-
 // ---------- disk cache: CACacheManager (cache flag) ----------
 
 #[cfg(all(feature = "cache_request", feature = "cache", not(feature = "cache_mem")))]
@@ -22,6 +14,16 @@ use http_cache_reqwest::MokaManager;
 #[cfg(all(feature = "cache_request", feature = "cache_mem", not(feature = "cache")))]
 type RequestCacheManager = MokaManager;
 
+// ---------- both enabled: prefer in-memory manager ----------
+//
+// Cargo feature unification can enable both flags in workspace `--all-features` builds.
+// Pick Moka deterministically so these builds remain valid and runtime behavior is explicit.
+#[cfg(all(feature = "cache_request", feature = "cache", feature = "cache_mem"))]
+use http_cache_reqwest::MokaManager;
+
+#[cfg(all(feature = "cache_request", feature = "cache", feature = "cache_mem"))]
+type RequestCacheManager = MokaManager;
+
 // ---------- default: CACacheManager when neither cache nor cache_mem is set ----------
 
 #[cfg(all(feature = "cache_request", not(feature = "cache"), not(feature = "cache_mem")))]
@@ -36,4 +38,21 @@ type RequestCacheManager = CACacheManager;
 lazy_static::lazy_static! {
     /// Cache manager for requests.
     pub static ref CACACHE_MANAGER: RequestCacheManager = RequestCacheManager::default();
+}
+
+#[cfg(test)]
+mod tests {
+    #[cfg(all(feature = "cache_request", feature = "cache", feature = "cache_mem"))]
+    #[test]
+    fn test_both_cache_features_prefer_memory_manager() {
+        fn manager_type_name<T>(_: &T) -> &'static str {
+            std::any::type_name::<T>()
+        }
+
+        let ty = manager_type_name(&*super::CACACHE_MANAGER);
+        assert!(
+            ty.contains("MokaManager"),
+            "expected MokaManager when both cache and cache_mem are enabled, got {ty}"
+        );
+    }
 }
