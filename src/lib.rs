@@ -34,10 +34,37 @@ type RequestCacheManager = CACacheManager;
 
 // ---------- global cache manager ----------
 
+// CACacheManager no longer implements Default in http-cache 1.x.
+// We provide a helper that picks the right constructor per manager type.
+
+#[cfg(all(
+    feature = "cache_request",
+    any(
+        all(feature = "cache", not(feature = "cache_mem")),
+        all(not(feature = "cache"), not(feature = "cache_mem"))
+    )
+))]
+fn make_manager() -> RequestCacheManager {
+    CACacheManager::new(
+        std::env::temp_dir().join("spider-http-cache"),
+        false,
+    )
+}
+
+#[cfg(all(
+    feature = "cache_request",
+    any(
+        feature = "cache_mem",
+    )
+))]
+fn make_manager() -> RequestCacheManager {
+    RequestCacheManager::default()
+}
+
 #[cfg(feature = "cache_request")]
 lazy_static::lazy_static! {
     /// Cache manager for requests.
-    pub static ref CACACHE_MANAGER: RequestCacheManager = RequestCacheManager::default();
+    pub static ref CACACHE_MANAGER: RequestCacheManager = make_manager();
 }
 
 #[cfg(test)]

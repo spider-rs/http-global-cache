@@ -1,6 +1,6 @@
 [package]
 name = "http-global-cache"
-version = "0.1.5"
+version = "0.2.0"
 authors = ["j-mendez <jeff@spider.cloud>"]
 description = "A global cache to use for http."
 repository = "https://github.com/spider-rs/spider"
@@ -12,15 +12,15 @@ documentation = "https://docs.rs/http-global-cache"
 edition = "2024"
 
 [dependencies]
-http-cache-reqwest = { version = "0.15", optional = true, default-features = false }
-http-cache-semantics = { version = "2", optional = true }
-http-cache = { version = "0.20", optional = true, default-features = false }
+http-cache-reqwest = { version = "1.0.0-alpha.5", optional = true, default-features = false }
+http-cache-semantics = { version = "3", optional = true }
+http-cache = { version = "1.0.0-alpha.5", optional = true, default-features = false, features = ["url-standard"] }
 http = { version = "1", optional = true }
 moka = { version = "0.12", features = ["future"], optional = true }
 lazy_static = "1"
 
 [features]
 default = ["cache_request", "cache"]
-cache_request = ["dep:http-cache-reqwest"]
+cache_request = ["dep:http-cache-reqwest", "dep:http-cache"]
 cache = ["cache_request", "http-cache-reqwest/manager-cacache"]
 cache_mem = ["cache_request", "http-cache-reqwest/manager-moka"]
